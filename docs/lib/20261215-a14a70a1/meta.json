@@ -1,0 +1,22 @@
+{
+ "id": "20261215-a14a70a1",
+ "title": "Truchet strands 1",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 492,
+ "length_mm": 29227,
+ "w": 378.0,
+ "h": 234.0,
+ "est": {
+  "A4": 1820,
+  "A3": 2011
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "truchet",
+ "params": {},
+ "seed": 31,
+ "collection": "patterns"
+}

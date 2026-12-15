@@ -1,0 +1,26 @@
+{
+ "id": "20261215-b4698387",
+ "title": "Line field 2",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 1012,
+ "length_mm": 76276,
+ "w": 388.39,
+ "h": 238.0,
+ "est": {
+  "A4": 3579,
+  "A3": 3960
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "linefield",
+ "params": {
+  "spacing": 1.0,
+  "wobble": 6,
+  "rivers": 0.05
+ },
+ "seed": 62,
+ "collection": "patterns"
+}

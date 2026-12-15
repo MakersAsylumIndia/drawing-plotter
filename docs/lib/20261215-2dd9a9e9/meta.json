@@ -1,0 +1,22 @@
+{
+ "id": "20261215-2dd9a9e9",
+ "title": "Line field 1",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 817,
+ "length_mm": 46832,
+ "w": 386.58,
+ "h": 238.0,
+ "est": {
+  "A4": 2853,
+  "A3": 3146
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "linefield",
+ "params": {},
+ "seed": 61,
+ "collection": "patterns"
+}

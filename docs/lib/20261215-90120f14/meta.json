@@ -1,0 +1,26 @@
+{
+ "id": "20261215-90120f14",
+ "title": "Contour lines 2",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:26",
+ "n_lines": 371,
+ "length_mm": 43112,
+ "w": 384.0,
+ "h": 238.0,
+ "est": {
+  "A4": 2279,
+  "A3": 2853
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "contours",
+ "params": {
+  "levels": 70,
+  "scale": 0.3,
+  "rings": 0.5
+ },
+ "seed": 72,
+ "collection": "patterns"
+}

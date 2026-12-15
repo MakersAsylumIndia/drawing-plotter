@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing Plotter</title>
+<link rel="icon" href="icon.png">
+<script>
+  // light / dark: remembered per device; first visit follows the system setting
+  (function () { let t = null; try { t = localStorage.getItem('drawplot-theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t; })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #231F20; --yellow: #FCBF15; --ala: #F8F8F8; --silver: #CCCCCC; --gray: #898989; --body: #414042;
+    --ok: #1f8a4c; --bad: #c0392b; --info: #2c6fbb; --bg: #FFFFFF; --soft: #fff7dc;
+    --field: #FFFFFF; --btn: #231F20; --btn-fg: #FFFFFF; --brand: #231F20; --line2: #eeeeee; --surround: #eeeeee;
+    --okbg: #d6f2e1; --badbg: #f7d9d5; --runbg: #dbe8f8; --msg: #231F20;
+    color-scheme: light;
+  }
+  /* dark: same palette as the Dot Matrix Keychain tool */
+  :root[data-theme=dark] {
+    --ink: #f3f1ec; --body: #d8d5cf; --ala: #191617; --bg: #231f20; --silver: #3d3839; --gray: #aaa6a2;
+    --soft: #3a3016; --field: #2b2627; --btn: #f3f1ec; --btn-fg: #191617; --line2: #3d3839; --surround: #141213;
+    --ok: #a6dc98; --bad: #ff8f85; --info: #9cc3f0; --okbg: #1b2e17; --badbg: #3d1614; --runbg: #18283b; --msg: #000000;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ala); color: var(--body); font: 15px/1.5 Inter, system-ui, sans-serif; }
+  h1, h2, h3, button, .pill, th, .tab { font-family: "Space Grotesk", Inter, sans-serif; }
+  header { background: var(--yellow); color: var(--brand); padding: 18px 24px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 26px; }
+  header span { font-size: 14px; }
+  header nav { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header nav a { color: var(--brand); font-weight: 600; font-size: 14px; text-decoration: none; background: rgba(255,255,255,.55);
+                 border: 1px solid rgba(35,31,32,.25); border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
+  header nav a:hover { background: #fff; }
+  #msg { position: sticky; top: 0; z-index: 5; background: var(--msg); color: #fff; padding: 12px 24px; font-weight: 500; display: flex; gap: 12px; align-items: center; }
+  #msg.err { background: #c0392b; }
+  #busy { display: none; margin-left: auto; background: var(--yellow); color: var(--brand); border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  #busy.on { display: inline-block; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 18px; grid-template-columns: 1fr 1fr; }
+  section { background: var(--bg); border-radius: 10px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); min-width: 0; }
+  section.wide { grid-column: 1 / -1; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  h2 { margin: 0 0 12px; font-size: 20px; color: var(--ink); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h2 .n { background: var(--yellow); color: var(--brand); border-radius: 50%; width: 30px; height: 30px; display: inline-grid; place-items: center; font-size: 16px; }
+  h3 { margin: 14px 0 6px; font-size: 16px; color: var(--ink); }
+  label { display: block; font-weight: 600; color: var(--ink); margin: 10px 0 4px; font-size: 14px; }
+  input[type=text], input[type=date], input[type=search], textarea, select { width: 100%; padding: 9px 10px; border: 1px solid var(--silver); border-radius: 6px; font: inherit; background: var(--field); color: var(--ink); }
+  textarea { min-height: 64px; resize: vertical; }
+  .hint { color: var(--gray); font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { border: 0; border-radius: 6px; padding: 10px 16px; font-size: 15px; font-weight: 700; cursor: pointer; background: var(--btn); color: var(--btn-fg); }
+  button.y { background: var(--yellow); color: var(--brand); }
+  button.ghost { background: var(--field); color: var(--ink); border: 1px solid var(--silver); font-weight: 500; }
+  button.red { background: #c0392b; color: #fff; }
+  button.small { padding: 6px 10px; font-size: 13px; }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  .seg { display: inline-flex; border: 1px solid var(--silver); border-radius: 8px; overflow: hidden; }
+  .seg button { border-radius: 0; background: var(--field); color: var(--ink); font-weight: 500; border-right: 1px solid var(--silver); padding: 8px 14px; }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--btn); color: var(--btn-fg); font-weight: 700; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--silver); color: var(--ink); }
+  .pill.ok { background: var(--okbg); color: var(--ok); } .pill.bad { background: var(--badbg); color: var(--bad); }
+  .pill.run { background: var(--runbg); color: var(--info); } .pill.y { background: var(--yellow); color: var(--brand); }
+  a { color: var(--ink); text-decoration-color: var(--yellow); text-decoration-thickness: 2px; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--yellow); margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { background: none; color: var(--ink); border-radius: 8px 8px 0 0; padding: 9px 16px; font-weight: 700; border: 1px solid transparent; border-bottom: 0; }
+  .tab.on { background: var(--yellow); color: var(--brand); }
+  .tab .count { background: var(--btn); color: var(--btn-fg); border-radius: 999px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+  .pane { display: none; } .pane.on { display: block; }
+
+  /* library */
+  .libtools { display: grid; grid-template-columns: 1fr 200px; gap: 10px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; max-height: 620px; overflow: auto; padding: 2px; }
+  .card { border: 1px solid var(--silver); border-radius: 8px; background: var(--field); cursor: pointer; overflow: hidden; display: flex; flex-direction: column; text-align: left; padding: 0; color: var(--body); font: inherit; }
+  .card:hover { border-color: var(--ink); }
+  .card.sel { outline: 3px solid var(--yellow); border-color: var(--ink); }
+  .card img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #fff; border-bottom: 1px solid var(--line2); display: block; }
+  .card .t { padding: 7px 9px 2px; font: 600 14px/1.3 "Space Grotesk", sans-serif; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .m { padding: 0 9px 8px; font-size: 12.5px; color: var(--gray); }
+  .card .m b { color: var(--ink); font-weight: 600; }
+
+  /* upload */
+  .drop { border: 2px dashed var(--silver); border-radius: 10px; padding: 22px; text-align: center; background: var(--ala); }
+  .drop.over { border-color: var(--ink); background: var(--soft); }
+  .jobgrid { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 18px; margin-top: 16px; }
+  @media (max-width: 700px) { .jobgrid { grid-template-columns: 1fr; } .libtools { grid-template-columns: 1fr !important; } }
+  .srcimg { width: 100%; border: 1px solid var(--silver); border-radius: 6px; background: #fff; }
+  .frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+  .frames img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 4px; cursor: pointer; border: 2px solid transparent; }
+  .frames img.on { border-color: var(--yellow); }
+  .styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .styles button { background: var(--field); color: var(--ink); border: 1px solid var(--silver); font-weight: 600; text-align: left; padding: 10px 12px; }
+  .styles button.on { background: var(--btn); color: var(--btn-fg); border-color: var(--btn); }
+  .slider { display: grid; grid-template-columns: 160px 1fr 56px; gap: 10px; align-items: center; margin: 6px 0; }
+  .slider span { font-size: 14px; color: var(--ink); }
+  .slider output { font-family: ui-monospace, monospace; font-size: 13px; text-align: right; }
+  .slider select { grid-column: 2 / 4; }
+  input[type=range] { width: 100%; accent-color: var(--yellow); }
+  .claude { background: var(--soft); border-left: 5px solid var(--yellow); border-radius: 6px; padding: 10px 14px; margin-top: 14px; }
+  .claude .reason { font-size: 14px; color: var(--ink); margin: 6px 0 0; }
+
+  /* sources */
+  .sgroup { margin: 16px 0 6px; font: 700 16px "Space Grotesk", sans-serif; color: var(--ink); border-bottom: 2px solid var(--yellow); padding-bottom: 3px; }
+  .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px; }
+  .src { border: 1px solid var(--silver); border-radius: 8px; padding: 12px 14px; background: var(--field); display: flex; flex-direction: column; gap: 6px; }
+  .src .nm { font: 700 16px "Space Grotesk", sans-serif; color: var(--ink); }
+  .src .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .src .tags span { font-size: 11.5px; border-radius: 999px; padding: 1px 8px; background: var(--ala); border: 1px solid var(--silver); color: var(--body); }
+  .src .tags span.cam { background: var(--yellow); border-color: var(--yellow); color: var(--brand); font-weight: 600; }
+  .src p { margin: 0; font-size: 14px; } .src .how { color: var(--gray); font-size: 13px; }
+  .src .row { margin-top: auto; padding-top: 4px; }
+  a.btn { display: inline-block; text-decoration: none; border-radius: 6px; padding: 7px 12px; font: 700 14px "Space Grotesk", sans-serif; background: var(--btn); color: var(--btn-fg); }
+  .dl { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; color: var(--body); }
+  .dl b { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* review */
+  .rev { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; max-height: 680px; overflow: auto; padding: 2px; }
+  .rcard { border: 1px solid var(--silver); border-radius: 8px; padding: 10px; background: var(--field); }
+  .rcard .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .rcard .imgs.one { grid-template-columns: 1fr; }
+  .rcard figure { margin: 0; }
+  .rcard figure img { width: 100%; aspect-ratio: 1/1; object-fit: contain; border: 1px solid var(--line2); border-radius: 4px; cursor: zoom-in; background: #fff; }
+  .rcard figcaption { font-size: 12px; color: var(--gray); text-align: center; }
+  .rcard input { margin: 8px 0 6px; padding: 6px 8px; font: 600 14px "Space Grotesk", sans-serif; }
+
+  /* layout + preview */
+  .layout { display: grid; grid-template-columns: 330px 1fr; gap: 20px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .preview { background: var(--surround); border-radius: 8px; padding: 10px; display: grid; place-items: center; min-height: 300px; }
+  .preview img { max-width: 100%; max-height: 640px; box-shadow: 0 2px 10px rgba(0,0,0,.15); cursor: zoom-in; background: #fff; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
+  .stat { min-width: 90px; } .stat b { display: block; font: 700 22px "Space Grotesk", sans-serif; color: var(--ink); }
+  .stat span { font-size: 12.5px; color: var(--gray); }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 500; color: var(--ink); margin: 8px 0; }
+
+  /* plotter */
+  .jog { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+  .jog button { padding: 12px 0; font-size: 18px; }
+  .coords { font-family: ui-monospace, monospace; font-size: 13px; }
+  .pen { display: grid; grid-template-columns: max-content 90px max-content; gap: 6px 10px; align-items: center; justify-content: start; }
+  .pen span { font-size: 14px; color: var(--ink); }
+  .pen input { padding: 7px 8px; width: 90px; border: 1px solid var(--silver); border-radius: 6px; font: inherit; }
+  #print { font-size: 24px; padding: 18px 34px; }
+  .big { font-family: "Space Grotesk"; font-size: 22px; color: var(--ink); font-weight: 700; }
+  .bar { height: 12px; background: var(--line2); border-radius: 999px; overflow: hidden; margin: 10px 0 4px; }
+  .bar div { height: 100%; background: var(--yellow); width: 0; transition: width .5s; }
+
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; place-items: center; z-index: 10; cursor: zoom-out; overflow: auto; }
+  #zoom img { max-width: 96vw; max-height: 94vh; background: #fff; }
+  #phonebox { display: none; }
+  .qrs { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .qrs figure { margin: 0; text-align: center; }
+  .qrs img { width: 180px; height: 180px; image-rendering: pixelated; border: 1px solid var(--silver); border-radius: 6px; }
+  .qrs figcaption { font-size: 13px; margin-top: 4px; word-break: break-all; }
+  .pin { font-family: "Space Grotesk"; font-size: 30px; letter-spacing: .25em; color: var(--ink); font-weight: 700; }
+  .help ol { padding-left: 20px; } .help li { margin: 4px 0; }
+  .empty { padding: 30px; text-align: center; color: var(--gray); }
+  @media (max-width: 600px) {
+    header { padding: 14px 16px; } header h1 { font-size: 22px; } header span { display: none; }
+    #msg { padding: 10px 16px; font-size: 14px; }
+    main { padding: 12px 10px 40px; gap: 12px; }
+    section { padding: 14px; }
+    .slider { grid-template-columns: 1fr 50px; } .slider span { grid-column: 1 / -1; }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    #print { width: 100%; }
+  }
+  .web .local-only, .web #phonelink { display: none !important; }
+  body:not(.web) .web-only { display: none !important; }
+  #boot { position: fixed; inset: 0; background: rgba(25,22,23,.82); color: #fff; display: none; place-items: center; z-index: 20; text-align: center; padding: 20px; }
+  .web #boot.on { display: grid; }
+  #boot b { font: 700 22px "Space Grotesk", sans-serif; color: var(--yellow); display: block; margin-bottom: 8px; }
+  #theme { background: rgba(255,255,255,.55); color: var(--brand); border: 1px solid rgba(35,31,32,.25); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 600; }
+  #theme:hover { background: #fff; }
+  .drop { background: var(--ala); }
+</style>
+</head>
+<body>
+<header><h1>Drawing Plotter</h1><span>Giant Pen Plotter · Maker's Asylum</span>
+  <nav><a href="#help">📖 HELP</a><a href="#choose" data-go="library">📚 LIBRARY</a><a href="#phonebox" id="phonelink" style="display:none">📱 Use on phone</a><button id="theme" type="button" title="Switch between light and dark">🌙 Dark</button></nav></header>
+<div id="msg"><span id="msgtext">Loading…</span><span id="busy"></span></div>
+<main>
+
+<section class="wide" id="choose">
+  <h2><span class="n">1</span>Choose a drawing <span class="hint" id="curname" style="font-family:Inter;font-weight:400;font-size:14px"></span></h2>
+  <div class="tabs">
+    <button class="tab on" data-tab="library">📚 Library</button>
+    <button class="tab" data-tab="generate">✏ Generate a pattern</button>
+    <button class="tab" data-tab="upload">⬆ Upload your own</button>
+    <button class="tab" data-tab="sources">🌐 External sources</button>
+    <button class="tab local-only" data-tab="review">✓ Review imports <span class="count" id="revcount">0</span></button>
+  </div>
+
+  <div class="pane on" id="pane-library">
+    <div class="libtools" style="grid-template-columns:1fr 170px 200px">
+      <input type="search" id="q" placeholder="Search drawings…">
+      <select id="coll"><option value="">All drawings</option><option value="patterns">Patterns</option><option value="waves">Great Wave</option><option value="rasters">Pictures converted</option><option value="imports">Old GCODE / SVG</option><option value="uploads">Uploads</option></select>
+      <select id="sort"><option value="new">Newest first</option><option value="printed">Most printed</option><option value="short">Quickest to draw</option><option value="az">A–Z</option></select>
+    </div>
+    <div class="grid" id="libgrid"><div class="empty">Loading the library…</div></div>
+    <p class="hint">Times are for the best-fitting orientation with border and title block. Click a drawing to put it on the paper below.</p>
+  </div>
+
+  <div class="pane" id="pane-generate">
+    <p class="hint" style="margin-top:0">Generative plotter designs. Pick one, tune it, and press <b>New pattern</b> for another random version. Each fills the paper you choose below.</p>
+    <div class="grid" id="designs" style="max-height:none;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+    <div id="genbox" style="display:none;margin-top:16px">
+      <div class="row" style="justify-content:space-between"><h3 id="genname" style="margin:0"></h3><button class="y" id="reroll">🎲 New pattern</button></div>
+      <p class="hint" id="genhint"></p>
+      <div id="gensliders"></div>
+      <label for="gentitle">Drawing name</label>
+      <div class="row"><input type="text" id="gentitle" style="flex:1"><button class="ghost local-only" id="gensave">Save to library</button></div>
+      <p class="hint local-only" id="gensaved">Printing also saves it to the library.</p>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-upload">
+    <div class="drop" id="drop">
+      <div class="big" style="font-size:18px">Drop a file here</div>
+      <p class="hint" style="margin:6px 0 12px">SVG or G-code (made single-stroke), a picture (PNG, JPG, GIF, WEBP…) to convert into lines,<br>or a short video / photo that shows the kind of drawing you want.</p>
+      <div class="row" style="justify-content:center">
+        <label class="ghost" style="display:inline-block;margin:0"><input type="file" id="file" accept=".svg,.ngc,.gcode,.nc,image/*,video/*" style="display:none"><span class="pill y" style="cursor:pointer;padding:8px 16px;font-size:15px">Choose file…</span></label>
+        <label class="ghost" style="display:inline-block;margin:0" title="On a phone this opens the camera"><input type="file" id="camera" accept="image/*" capture="environment" style="display:none"><span class="pill" style="cursor:pointer;padding:8px 16px;font-size:15px;background:var(--btn);color:var(--btn-fg)">📷 Take a photo</span></label>
+      </div>
+    </div>
+    <div id="job" style="display:none">
+      <div class="jobgrid">
+        <div>
+          <div id="srcbox"></div>
+          <div class="frames" id="frames"></div>
+          <p class="hint" id="jobmeta"></p>
+        </div>
+        <div>
+          <div id="vectorbox" style="display:none">
+            <h3>Single-stroke conversion</h3>
+            <div class="slider"><span>Filled shapes</span><select id="fills"><option value="auto">auto: thin → centre line, wide → outline</option><option value="centerline">all → centre line</option><option value="outline">all → outline</option></select></div>
+            <label class="check"><input type="checkbox" id="fixout"> Turn outlined brush strokes into single lines</label>
+            <p class="hint" id="vstats"></p>
+          </div>
+          <div id="rasterbox" style="display:none">
+            <h3>Style</h3>
+            <div class="styles" id="styles"></div>
+            <p class="hint" id="stylehint"></p>
+            <div id="sliders"></div>
+            <div class="claude local-only">
+              <div class="row" style="justify-content:space-between"><b style="color:var(--ink)">✨ Ask Claude</b><span class="hint" id="aikey"></span></div>
+              <textarea id="note" placeholder="Optional: what you'd like, e.g. 'bold cartoon outline of the dog, no background'"></textarea>
+              <div class="row" style="margin-top:8px">
+                <button class="y small" id="aipick" title="Claude looks at the picture and chooses the style and slider settings">Pick the style for me</button>
+                <button class="small" id="aidraw" title="Claude draws its own single-stroke version (1–3 minutes)">Draw it as line art</button>
+                <button class="ghost small" id="backpic" style="display:none">Back to my picture</button>
+              </div>
+              <p class="reason" id="aireason"></p>
+            </div>
+          </div>
+          <label for="jobtitle">Drawing name</label>
+          <div class="row"><input type="text" id="jobtitle" style="flex:1"><button class="ghost local-only" id="save">Save to library</button></div>
+          <p class="hint local-only" id="savednote">Printing also saves it to the library.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-sources">
+    <div class="claude" style="margin:0 0 14px">
+      <b style="color:var(--ink)">How to bring a drawing in</b>
+      <ol style="margin:6px 0 0;padding-left:20px;font-size:14px">
+        <li>Open a source below, pick or make a drawing, and download it as <b>SVG</b> (or G-code).</li>
+        <li><b>On this PC:</b> it appears under <i>Just downloaded</i>; press <b>Load</b>. <b>On a phone:</b> go to <i>Upload your own</i> and choose the downloaded file.</li>
+        <li>It's made single-stroke and put on the paper, ready to print or save to the library.</li>
+      </ol>
+    </div>
+    <div id="dlbox" style="display:none;margin-bottom:16px">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">⬇ Just downloaded on this PC</h3><button class="ghost small" id="dlrefresh">Refresh</button></div>
+      <div id="dllist" class="hint" style="margin-top:6px"></div>
+    </div>
+    <div id="srclist"><div class="empty">Loading…</div></div>
+  </div>
+
+  <div class="pane" id="pane-review">
+    <p class="hint" style="margin-top:0">Drawings imported from the old GCODE and SVG folders wait here until you decide. Where a drawing looked like
+      <b>outlines of brush strokes</b>, a fixed version with single centre lines is shown next to it. Nothing here shows in the library until you keep it.</p>
+    <div class="row" style="margin-bottom:10px"><button class="ghost small" id="keepall">Keep all that have no fixed version</button><span class="hint" id="revsum"></span></div>
+    <div class="rev" id="revgrid"></div>
+  </div>
+</section>
+
+<section class="wide">
+  <h2><span class="n">2</span>Paper &amp; layout</h2>
+  <div class="layout">
+    <div>
+      <label>Paper</label>
+      <div class="row"><div class="seg" id="paper"><button data-v="A4">A4</button><button data-v="A3">A3</button></div>
+        <div class="seg" id="orient"><button data-v="portrait">Portrait</button><button data-v="landscape">Landscape</button></div></div>
+      <label class="check"><input type="checkbox" id="border"> Outline border</label>
+      <label class="check"><input type="checkbox" id="title"> Title block (name, date, drawing time)</label>
+      <div id="titlefields">
+        <label for="ttext">Title</label><input type="text" id="ttext" placeholder="Drawing name">
+        <div class="row" style="gap:8px">
+          <div style="flex:1"><label for="tby">Drawn by / for</label><input type="text" id="tby" placeholder="optional"></div>
+          <div style="flex:1"><label for="tdate">Date</label><input type="text" id="tdate" placeholder="today"></div>
+        </div>
+      </div>
+      <div class="slider" style="grid-template-columns:120px 1fr 56px;margin-top:12px"><span>Drawing size</span><input type="range" id="scale" min="10" max="100" step="5"><output id="scaleout"></output></div>
+      <label class="check"><input type="checkbox" id="rotate"> Rotate the drawing 90°</label>
+      <label class="check" title="Drops points that lie within 0.05 mm of the line: invisible on paper, but far fewer G-code moves, so curves plot smoothly instead of stuttering"><input type="checkbox" id="smooth"> Smooth G-code (invisible 0.05 mm simplify)</label>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="preview"><img id="sheet" alt="Preview of the paper with the drawing"></div>
+  </div>
+</section>
+
+<section class="local-only">
+  <h2><span class="n">3</span>Plotter &amp; ZERO</h2>
+  <div class="row">UGS: <span id="ugs" class="pill">…</span> <span class="hint" id="port"></span></div>
+  <div class="coords" id="coords"></div>
+  <div class="row" style="margin-top:10px"><button class="ghost" id="launch">Launch UGS</button><button class="ghost" id="connect">Connect</button></div>
+  <label>Jog the pen to the paper's bottom-left corner</label>
+  <div class="row" style="align-items:flex-start;gap:24px">
+    <div class="jog">
+      <span></span><button class="ghost" data-j="0,1,0">▲</button><span></span>
+      <button class="ghost" data-j="-1,0,0">◀</button><button class="ghost" data-pen="1" title="Pen up">⤒</button><button class="ghost" data-j="1,0,0">▶</button>
+      <span></span><button class="ghost" data-j="0,-1,0">▼</button><span></span>
+    </div>
+    <div>
+      <div class="row"><button class="ghost" data-j="0,0,1">Z +</button><button class="ghost" data-j="0,0,-1">Z −</button></div>
+      <label for="step" style="margin-top:10px">Step (mm)</label>
+      <select id="step"><option>0.1</option><option>1</option><option selected>10</option><option>50</option></select>
+    </div>
+  </div>
+  <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600;color:var(--ink)">Pen &amp; speed (shared with the certificate dashboard)</summary>
+    <div class="pen" style="margin-top:8px">
+      <span>Pen up angle °</span><input id="upangle" type="number" step="1" min="0" max="180"><button class="ghost small" id="tryup">Try</button>
+      <span>Pen down angle °</span><input id="downangle" type="number" step="1" min="0" max="180"><button class="ghost small" id="trydown">Try</button>
+      <span>Pen move time s</span><input id="movetime" type="number" step="0.1" min="0.1" max="5"><span class="hint">up ↔ down</span>
+      <span>Drawing speed mm/min</span><input id="drawfeed" type="number" step="100" min="50" max="30000"><span class="hint">plotter max 10000</span>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="ghost" id="savepen">Save pen &amp; speed</button><span class="hint" id="pennote"></span></div>
+  </details>
+  <div class="row" style="margin-top:14px"><button class="y" id="zero">Set ZERO here (X Y)</button><span id="zeroed" class="pill">not zeroed</span></div>
+</section>
+
+<section>
+  <h2><span class="n">4</span><span id="printhead">Print</span></h2>
+  <div class="hint">On the paper</div>
+  <div class="big" id="next">—</div>
+  <div class="hint" id="nextmeta"></div>
+  <div class="row local-only" style="margin:14px 0"><button id="print">PRINT</button><button class="red" id="stop">Stop</button></div>
+  <div class="row" style="margin:6px 0 10px"><button class="ghost" id="dlngc" title="G-code for UGS: zero at the paper's bottom-left corner">⬇ Download G-code</button><button class="ghost" id="dlsvg" title="The sheet as a plotter SVG">⬇ Download SVG</button></div>
+  <p class="hint web-only">Online version: download the G-code here, then plot it with Universal Gcode Sender, or open this drawing in the Drawing Plotter dashboard on the plotter PC.</p>
+  <div id="progwrap" style="display:none"><div class="bar"><div id="bar"></div></div><div class="hint" id="progress"></div></div>
+  <p class="hint local-only">After the drawing the pen lifts and returns to zero. Fit new paper and press PRINT to draw it again.</p>
+</section>
+
+<section class="wide local-only" id="phonebox">
+  <h2>📱 Open on your phone</h2>
+  <p class="hint" style="margin-top:0">Scan a code with the phone's camera; it opens this dashboard already unlocked. Or type the address and enter the PIN. Only this PC's screen shows this box.</p>
+  <div class="qrs" id="qrs"></div>
+  <p style="margin:12px 0 0">PIN: <span class="pin" id="pin"></span></p>
+  <p class="hint">The phone must be on the same Wi-Fi as this PC (or on Tailscale). Keep the dashboard window open on the PC.</p>
+</section>
+
+<section class="wide help" id="help">
+  <h2>📖 How to use</h2>
+  <ol>
+    <li><b>Choose a drawing.</b> Pick one from the <b>Library</b>, or <b>Upload your own</b>:
+      <ul><li><b>SVG / G-code</b> is turned into single strokes: filled letters and brush shapes become one centre line, outlined brush strokes are merged into one line.</li>
+      <li><b>Pictures</b> (PNG, JPG…) become lines in one of four styles: <i>Line-art trace</i> (logos, sketches), <i>Hatching</i> (photos), <i>One continuous line</i>, <i>Spiral</i>. Move the sliders and watch the preview.</li>
+      <li><b>📷 Take a photo</b> on a phone opens the camera and converts the picture straight away.</li>
+      <li><b>🌐 External sources</b> lists good free sites for plotter drawings, photo-to-line tools and pattern generators. Download an SVG there; on this PC it shows up under <i>Just downloaded</i> for one-click loading.</li>
+      <li><b>A short video or photo</b> showing what you want: pick a frame, then let <b>✨ Claude</b> choose the style for you, or <b>draw it as line art</b> itself.</li></ul></li>
+    <li><b>Paper &amp; layout.</b> A4 or A3, portrait or landscape, with an optional border and title block. The preview shows exactly what will be drawn and how long it takes.</li>
+    <li><b>Plotter.</b> Launch UGS, Connect, jog the pen to the <b>bottom-left corner of the paper</b> and press <b>Set ZERO</b>.</li>
+    <li><b>PRINT.</b> Uploads are saved to the library when printed, so they can be drawn again. Drawing times get more accurate after each real print.</li>
+  </ol>
+  <p class="hint">Pen angles and drawing speed are shared with the Certificate Plotter. Only one of the two dashboards can print at a time.</p>
+</section>
+</main>
+<div id="zoom"><img alt="Enlarged preview"></div>
+<div id="boot"><div><b>Loading the drawing engine…</b><span id="bootmsg">Python runs right here in your browser. The first visit downloads about 40 MB; after that it's quick.</span></div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// ---------- transport: the local server, or Python running in this browser (online version) ----------
+const IS_WEB = !!window.DRAWPLOT_WEB;
+if (IS_WEB) { document.body.classList.add('web'); $('printhead').textContent = 'Download'; }
+let PY = null;
+async function webFetch(url, opts = {}) {
+  const method = (opts.method || 'GET').toUpperCase();
+  let res;
+  if (method === 'GET') res = PY.handle_get(url).toJs();
+  else {
+    let body = opts.body || '';
+    let bytes = typeof body === 'string' ? new TextEncoder().encode(body) : new Uint8Array(await body.arrayBuffer());
+    const name = decodeURIComponent((opts.headers || {})['X-Filename'] || 'upload');
+    res = PY.handle_post(url, bytes, name).toJs();
+  }
+  const [code, ctype, data, headers] = res;
+  return new Response(data, { status: code, headers: { 'Content-Type': ctype, ...JSON.parse(headers) } });
+}
+function xfetch(url, opts) { return IS_WEB ? webFetch(url, opts) : fetch(url, opts); }
+async function setImg(el, url) {
+  if (!IS_WEB) { el.src = url; return; }
+  const r = await webFetch(url); if (!r.ok) return;
+  const old = el.dataset.blob; el.src = el.dataset.blob = URL.createObjectURL(await r.blob());
+  if (old) URL.revokeObjectURL(old);
+}
+async function download(url) {
+  const r = await xfetch(url);
+  if (!r.ok) { const j = await r.json().catch(() => ({})); showMsg(j.error || 'Nothing to download yet.', true); return; }
+  const cd = r.headers.get('Content-Disposition') || '', m = cd.match(/filename="([^"]+)"/);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = m ? m[1] : 'drawing';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+async function bootWeb() {
+  $('boot').classList.add('on');
+  const step = (t) => $('bootmsg').textContent = t;
+  step('Starting Python…');
+  const pyodide = await loadPyodide();
+  step('Loading NumPy, SciPy, OpenCV, scikit-image and Shapely (about 40 MB the first time)…');
+  await pyodide.loadPackage(['numpy', 'scipy', 'opencv-python', 'scikit-image', 'shapely', 'micropip']);
+  await pyodide.runPythonAsync("import micropip\nawait micropip.install('svgelements')");
+  step('Loading the drawing code and library…');
+  const FS = pyodide.FS, root = '/app';
+  const mk = (p) => { try { FS.mkdirTree(p); } catch (e) {} };
+  mk(root + '/fonts'); mk(root + '/library'); mk(root + '/uploads');
+  const files = ['draw_dashboard.py', 'plotlib.py', 'generators.py', 'library.py', 'ai.py', 'web_backend.py', 'sources.json', 'fonts/HersheySans1.svg'];
+  await Promise.all(files.map(async f => FS.writeFile(root + '/' + f, new Uint8Array(await (await fetch('py/' + f)).arrayBuffer()))));
+  const ids = await (await fetch('lib/index.json')).json();
+  await Promise.all(ids.map(async id => {
+    mk(root + '/library/' + id);
+    for (const f of ['meta.json', 'lines.npz']) FS.writeFile(`${root}/library/${id}/${f}`, new Uint8Array(await (await fetch(`lib/${id}/${f}`)).arrayBuffer()));
+  }));
+  pyodide.runPython("import sys, os\nsys.path.insert(0, '/app')\nos.chdir('/app')");
+  PY = pyodide.pyimport('web_backend');
+  $('boot').classList.remove('on');
+}
+function paintTheme() { const d = document.documentElement.dataset.theme === 'dark'; $('theme').textContent = d ? '☀ Light' : '🌙 Dark'; }
+$('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; try { localStorage.setItem('drawplot-theme', t); } catch (e) {} paintTheme(); };
+paintTheme();
+let S = null, LIB = [], STYLES = {}, DESIGNS = {}, busy = false, tab = 'library';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function dur(s) { if (!s && s !== 0) return '—'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h} h ${String(m).padStart(2, '0')} min` : (s >= 60 ? `${Math.max(m, 1)} min` : `${s} s`); }
+
+async function post(action, body = {}, quiet) {
+  if (busy) return;
+  busy = true; render();
+  try {
+    const r = await xfetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!j.ok) showMsg(j.error, true);
+    return j;
+  } catch (e) { showMsg('Dashboard server not reachable: ' + e, true); }
+  finally { busy = false; await poll(); }
+}
+function showMsg(t, err) { $('msgtext').textContent = t; $('msg').className = err ? 'err' : ''; }
+
+// ---------- tabs ----------
+function setTab(t) { tab = t; if (t === 'sources') loadSources(); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + t)); if (t === 'review') renderReview(); }
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => setTab(a.dataset.go)));
+
+// ---------- library ----------
+async function loadLib() {
+  try { const r = await xfetch('/api/library'); const j = await r.json(); LIB = j.items; STYLES = j.styles; DESIGNS = j.designs || {}; renderLib(); renderReview(); renderDesigns(); } catch (e) {}
+}
+function renderLib() {
+  const have = new Set(LIB.filter(x => x.status === 'approved').map(x => x.collection));
+  [...$('coll').options].forEach(o => o.hidden = !!o.value && !have.has(o.value));
+  const q = $('q').value.trim().toLowerCase(), sort = $('sort').value, coll = $('coll').value;
+  let items = LIB.filter(x => x.status === 'approved' && (!coll || x.collection === coll) && (!q || x.title.toLowerCase().includes(q) || (x.source_name || '').toLowerCase().includes(q)));
+  const best = (x) => Math.min(x.est.A4 || 1e9, x.est.A3 || 1e9);
+  if (sort === 'printed') items.sort((a, b) => b.prints - a.prints);
+  else if (sort === 'short') items.sort((a, b) => best(a) - best(b));
+  else if (sort === 'az') items.sort((a, b) => a.title.localeCompare(b.title));
+  const cur = S && S.current;
+  $('libgrid').innerHTML = items.length ? items.map(x => {
+    const thumb = x.use === 'fixed' ? 'thumb_fixed' : 'thumb';
+    return `<button class="card ${cur && cur.kind === 'library' && cur.id === x.id ? 'sel' : ''}" data-id="${x.id}">
+      <img loading="lazy" src="lib/${x.id}/${thumb}.png" alt="">
+      <span class="t" title="${esc(x.title)}">${esc(x.title)}</span>
+      <span class="m">A4 <b>${dur(x.est.A4)}</b> · A3 <b>${dur(x.est.A3)}</b><br>${x.prints ? `printed ${x.prints}×` : (x.credit ? 'art: ' + esc(x.credit) : x.source_type === 'claude' ? 'drawn by Claude' : x.source_type === 'generator' ? 'pattern' : x.source_type)}</span></button>`;
+  }).join('') : `<div class="empty">${LIB.some(x => x.status === 'review') ? 'No drawings kept yet: check the <b>Review imports</b> tab.' : 'No drawings yet. Upload one!'}</div>`;
+  document.querySelectorAll('#libgrid .card').forEach(c => c.onclick = () => post('select', { id: c.dataset.id }).then(() => renderLib()));
+}
+$('q').oninput = renderLib; $('sort').onchange = renderLib; $('coll').onchange = renderLib;
+
+function renderReview() {
+  const items = LIB.filter(x => x.status === 'review');
+  $('revcount').textContent = items.length;
+  $('revsum').textContent = items.length ? `${items.length} waiting · ${items.filter(x => x.has_fixed).length} with a fixed version` : '';
+  if (tab !== 'review') return;
+  $('revgrid').innerHTML = items.length ? items.map(x => `<div class="rcard" data-id="${x.id}">
+      <div class="imgs ${x.has_fixed ? '' : 'one'}">
+        <figure><img loading="lazy" src="lib/${x.id}/thumb.png" data-zoom alt=""><figcaption>${x.has_fixed ? 'as imported' : esc(x.source_name)} · A3 ${dur(x.est_original.A3)}</figcaption></figure>
+        ${x.has_fixed ? `<figure><img loading="lazy" src="lib/${x.id}/thumb_fixed.png" data-zoom alt=""><figcaption>fixed: single lines · A3 ${dur(x.est_fixed.A3)}</figcaption></figure>` : ''}
+      </div>
+      <input type="text" value="${esc(x.title)}" data-rename="${x.id}" aria-label="Drawing name">
+      <div class="row">
+        <button class="small" data-act="keep">Keep${x.has_fixed ? ' as imported' : ''}</button>
+        ${x.has_fixed ? '<button class="y small" data-act="fixed">Use fixed</button>' : ''}
+        <button class="ghost small" data-act="drop">Drop</button>
+        <span class="hint">${esc(x.source_name)}</span>
+      </div></div>`).join('') : '<div class="empty">Nothing left to review. 🎉</div>';
+  document.querySelectorAll('#revgrid [data-act]').forEach(b => b.onclick = async () => {
+    const id = b.closest('.rcard').dataset.id; await post('review', { id, action: b.dataset.act }); loadLib(); });
+  document.querySelectorAll('#revgrid [data-rename]').forEach(i => i.onchange = () => post('rename', { id: i.dataset.rename, title: i.value }).then(loadLib));
+  bindZoom();
+}
+$('keepall').onclick = async () => {
+  const items = LIB.filter(x => x.status === 'review' && !x.has_fixed);
+  if (!items.length || !confirm(`Keep ${items.length} drawing(s) as imported?`)) return;
+  for (const x of items) await xfetch('/api/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.id, action: 'keep' }) });
+  loadLib();
+};
+
+// ---------- generate ----------
+let genKey = '', genTimer = null;
+function renderDesigns() {
+  const j = S && S.job && S.job.kind === 'generator' ? S.job : null;
+  if (!$('designs').dataset.done && Object.keys(DESIGNS).length) {
+    $('designs').dataset.done = 1;
+    $('designs').innerHTML = Object.entries(DESIGNS).map(([k, d]) => `<button class="card" data-design="${k}">
+      <img src="design/${k}.png" alt=""><span class="t">${esc(d.label)}</span><span class="m">${esc(d.hint)}</span></button>`).join('');
+    document.querySelectorAll('[data-design]').forEach(b => b.onclick = () => post('generate', { design: b.dataset.design }));
+  }
+  document.querySelectorAll('[data-design]').forEach(b => b.classList.toggle('sel', !!j && j.design === b.dataset.design));
+  $('genbox').style.display = j ? 'block' : 'none';
+  if (!j) return;
+  const d = DESIGNS[j.design]; if (!d) return;
+  const key = j.id + JSON.stringify(j.params) + j.seed;
+  if (key !== genKey) {
+    genKey = key;
+    $('genname').textContent = `${d.label} · pattern #${j.seed}`;
+    $('genhint').textContent = d.hint;
+    if (document.activeElement !== $('gentitle')) $('gentitle').value = j.title;
+    $('gensliders').innerHTML = d.params.map(p => `<div class="slider"><span>${esc(p.label)}</span><input type="range" data-g="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${j.params[p.k]}"><output>${+j.params[p.k]}</output></div>`).join('');
+    document.querySelectorAll('[data-g]').forEach(inp => {
+      inp.oninput = () => inp.nextElementSibling.textContent = inp.value;
+      inp.onchange = () => { clearTimeout(genTimer); genTimer = setTimeout(() => {
+        const params = {}; document.querySelectorAll('[data-g]').forEach(x => params[x.dataset.g] = +x.value);
+        post('generate', { design: j.design, params }); }, 150); };
+    });
+  }
+  $('gensaved').textContent = j.saved_id ? '✓ In the library.' : 'Printing also saves it to the library.';
+}
+$('reroll').onclick = () => S.job && post('generate', { design: S.job.design, new_seed: true });
+$('gensave').onclick = () => post('save', { title: $('gentitle').value }).then(loadLib);
+
+// ---------- upload ----------
+async function upload(file) {
+  if (!file) return;
+  showMsg(`Uploading ${file.name}…`);
+  busy = true; render();
+  try {
+    const r = await xfetch('/upload', { method: 'POST', headers: { 'X-Filename': encodeURIComponent(file.name) }, body: file });
+    const j = await r.json();
+    if (!j.ok) showMsg(j.error, true);
+  } catch (e) { showMsg('Upload failed: ' + e, true); }
+  finally { busy = false; await poll(); }
+}
+$('file').onchange = (e) => upload(e.target.files[0]);
+$('camera').onchange = (e) => upload(e.target.files[0]);
+
+// ---------- external sources ----------
+let SRC = null;
+function ago(t) { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
+async function loadSources() {
+  try { SRC = await (await xfetch('/api/sources')).json(); } catch (e) { return; }
+  const groups = {};
+  (SRC.sources || []).forEach(s => (groups[s.group] = groups[s.group] || []).push(s));
+  $('srclist').innerHTML = Object.entries(groups).map(([g, list]) => `<div class="sgroup">${esc(g)}</div><div class="sgrid">` + list.map(s => `
+    <div class="src"><div class="nm">${esc(s.name)}</div>
+      <div class="tags">${(s.tags || []).map(t => `<span class="${t === 'camera' ? 'cam' : ''}">${esc(t)}</span>`).join('')}</div>
+      <p>${esc(s.what)}</p><p class="how">${esc(s.how)}</p>
+      <div class="row"><a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>
+        ${s.camera ? '<button class="y small" data-cam="1" title="Take or pick a photo and convert it here with this dashboard\'s styles">📷 Or take a photo here</button>' : ''}</div>
+    </div>`).join('') + '</div>').join('');
+  document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { setTab('upload'); $('camera').click(); });
+  const d = SRC.downloads;
+  $('dlbox').style.display = d ? 'block' : 'none';
+  if (d) {
+    $('dllist').innerHTML = d.length ? '<div class="dl">' + d.map(f => `<b title="${esc(f.name)}">${esc(f.name)}</b><span>${ago(f.mtime)} · ${(f.size / 1024).toFixed(0)} KB</span><button class="ghost small" data-dl="${esc(f.name)}">Load</button>`).join('') + '</div>'
+      : 'Nothing downloaded in the last 3 days. Download an SVG from a source below, then press Refresh.';
+    document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => post('import_download', { name: b.dataset.dl }));
+  }
+}
+$('dlrefresh').onclick = loadSources;
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => upload(e.dataTransfer.files[0]));
+
+let jobKey = '', sliderTimer = null;
+function renderJob() {
+  const j = S.job && S.job.kind !== 'generator' ? S.job : null;
+  $('job').style.display = j ? 'block' : 'none';
+  if (!j) return;
+  const raster = j.has_picture;
+  const key = j.id + '|' + j.style + '|' + j.frame + '|' + JSON.stringify(j.params) + '|' + j.ai_svg + '|' + Object.keys(STYLES).length;
+  if (key !== jobKey) {
+    jobKey = key;
+    $('srcbox').innerHTML = raster ? `<img class="srcimg" data-src="/job/${j.id}/picture.jpg?f=${j.frame}" alt="your picture">` : `<div class="empty">${esc(j.name)}</div>`;
+    $('frames').innerHTML = j.kind === 'video' ? Array.from({ length: j.frames }, (_, k) => `<img data-src="/job/${j.id}/frame_${k}.jpg" data-frame="${k}" class="${k === j.frame ? 'on' : ''}" alt="frame ${k + 1}">`).join('') : '';
+    document.querySelectorAll('[data-frame]').forEach(im => im.onclick = () => post('frame', { jid: j.id, n: +im.dataset.frame }));
+    document.querySelectorAll('#srcbox [data-src], #frames [data-src]').forEach(im => setImg(im, im.dataset.src));
+    $('vectorbox').style.display = !raster || j.ai_svg ? 'block' : 'none';
+    $('rasterbox').style.display = raster ? 'block' : 'none';
+    $('fills').value = j.fills; $('fixout').checked = j.fix_outlines;
+    if (document.activeElement !== $('jobtitle')) $('jobtitle').value = j.title;
+    $('styles').innerHTML = Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" class="${k === j.style && !j.ai_svg ? 'on' : ''}">${esc(v.label)}</button>`).join('');
+    document.querySelectorAll('[data-style]').forEach(b => b.onclick = () => post('convert', { jid: j.id, style: b.dataset.style, use_picture: true }));
+    const st = STYLES[j.style];
+    $('stylehint').textContent = j.ai_svg ? 'Showing Claude\'s drawing. Pick a style to go back to converting your picture.' : (st ? st.hint : '');
+    $('sliders').innerHTML = j.ai_svg || !st ? '' : st.params.map(p => p.type === 'select'
+      ? `<div class="slider"><span>${esc(p.label)}</span><select data-p="${p.k}">${p.options.map(o => `<option value="${o[0]}" ${o[0] === j.params[p.k] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`
+      : `<div class="slider"><span>${esc(p.label)}</span><input type="range" data-p="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${j.params[p.k]}"><output>${+j.params[p.k]}</output></div>`).join('');
+    document.querySelectorAll('[data-p]').forEach(inp => {
+      inp.oninput = () => { if (inp.nextElementSibling) inp.nextElementSibling.textContent = inp.value; };
+      inp.onchange = () => { clearTimeout(sliderTimer); sliderTimer = setTimeout(() => {
+        const params = {}; document.querySelectorAll('[data-p]').forEach(x => params[x.dataset.p] = x.type === 'range' ? +x.value : x.value);
+        post('convert', { jid: j.id, params }); }, 150); };
+    });
+  }
+  const s = j.stats || {};
+  $('vstats').textContent = [s.strokes != null ? `${s.strokes} stroked shapes kept` : '', s.centerlined ? `${s.centerlined} filled shapes → centre lines` : '',
+    s.outlines_fixed ? 'outlined strokes merged into single lines' : '', s.text_skipped ? `⚠ ${s.text_skipped} text element(s) skipped: convert text to paths` : ''].filter(Boolean).join(' · ');
+  $('jobmeta').textContent = `${j.name} · ${j.lines} strokes${s.seconds != null ? ` · converted in ${s.seconds} s` : ''}`;
+  $('aireason').textContent = j.ai ? (j.ai.mode === 'pick' ? 'Claude: ' : '') + j.ai.reason : '';
+  $('backpic').style.display = j.ai_svg ? 'inline-block' : 'none';
+  $('aikey').textContent = S.ai_key === 'ready' ? '' : 'needs an API key (see README)';
+  ['aipick', 'aidraw'].forEach(id => $(id).disabled = busy || !raster || S.ai_key !== 'ready' || !!S.busy);
+  $('savednote').textContent = j.saved_id ? '✓ In the library.' : 'Printing also saves it to the library.';
+}
+$('fills').onchange = () => S.job && post('convert', { jid: S.job.id, fills: $('fills').value });
+$('fixout').onchange = () => S.job && post('convert', { jid: S.job.id, fix_outlines: $('fixout').checked });
+$('aipick').onclick = () => post('ai', { jid: S.job.id, mode: 'pick', note: $('note').value });
+$('aidraw').onclick = () => post('ai', { jid: S.job.id, mode: 'draw', note: $('note').value });
+$('backpic').onclick = () => post('convert', { jid: S.job.id, use_picture: true });
+$('save').onclick = () => post('save', { title: $('jobtitle').value }).then(loadLib);
+
+// ---------- layout ----------
+function seg(id, val) { document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === val)); }
+document.querySelectorAll('#paper button').forEach(b => b.onclick = () => post('layout', { paper: b.dataset.v }));
+document.querySelectorAll('#orient button').forEach(b => b.onclick = () => post('layout', { orient: b.dataset.v }));
+['border', 'title', 'rotate', 'smooth'].forEach(id => $(id).onchange = () => post('layout', { [id]: $(id).checked }));
+[['ttext', 'title_text'], ['tby', 'by'], ['tdate', 'date']].forEach(([id, k]) => $(id).onchange = () => post('layout', { [k]: $(id).value }));
+$('scale').oninput = () => $('scaleout').textContent = $('scale').value + '%';
+$('scale').onchange = () => post('layout', { scale: +$('scale').value });
+
+// ---------- plotter ----------
+$('launch').onclick = () => { showMsg('Starting UGS… this can take up to a minute.'); post('launch_ugs'); };
+$('connect').onclick = () => post('connect');
+$('zero').onclick = () => post('zero');
+$('print').onclick = () => post('print');
+$('dlngc').onclick = () => download('/export.ngc');
+$('dlsvg').onclick = () => download('/export.svg');
+$('stop').onclick = () => confirm('Stop drawing and lift the pen?') && post('stop');
+document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => {
+  const s = parseFloat($('step').value); const [x, y, z] = b.dataset.j.split(',').map(Number);
+  post('jog', { x: x * s, y: y * s, z: z * s });
+});
+document.querySelectorAll('[data-pen]').forEach(b => b.onclick = () => post('pen', { up: true }));
+let penLoaded = false, penDirty = false;
+['upangle', 'downangle', 'movetime', 'drawfeed'].forEach(id => $(id).addEventListener('input', () => { penDirty = true; render(); }));
+$('tryup').onclick = () => post('try_angle', { which: 'up', angle: parseFloat($('upangle').value) });
+$('trydown').onclick = () => post('try_angle', { which: 'down', angle: parseFloat($('downangle').value) });
+$('savepen').onclick = async () => {
+  const j = await post('save_pen', { up_angle: parseFloat($('upangle').value), down_angle: parseFloat($('downangle').value),
+                                     move_time: parseFloat($('movetime').value), draw_feed: parseFloat($('drawfeed').value) });
+  if (j && j.ok) { penDirty = false; setTimeout(loadLib, 4000); }
+};
+
+// ---------- zoom ----------
+function bindZoom() { document.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => { $('zoom').querySelector('img').src = im.src; $('zoom').style.display = 'grid'; }); }
+$('sheet').onclick = async () => { $('zoom').style.display = 'grid'; await setImg($('zoom').querySelector('img'), '/sheet_big.png?r=' + (S.sheet ? S.sheet.rev : 0)); };
+$('zoom').onclick = () => $('zoom').style.display = 'none';
+
+function pill(el, text, cls) { el.textContent = text; el.className = 'pill ' + (cls || ''); }
+let phoneDone = false, lastRev = -1, layoutLoaded = '';
+function render() {
+  if (!S) return;
+  if (S.phone && !phoneDone) {
+    phoneDone = true; $('phonebox').style.display = 'block'; $('phonelink').style.display = 'inline';
+    $('pin').textContent = S.phone.pin;
+    $('qrs').innerHTML = S.phone.urls.map(x => `<figure><img alt="QR code for ${x.url}" src="/qr.png?u=${encodeURIComponent(x.url)}"><figcaption><b>${x.label}</b><br>${x.url}</figcaption></figure>`).join('') || '<span class="hint">No network found.</span>';
+  }
+  if (!busy) showMsg(S.message, /stopped|failed|error|couldn|no claude|refused|declined|!/i.test(S.message) && !/^Done/.test(S.message));
+  $('busy').textContent = S.busy || 'Working…'; $('busy').className = (S.busy || busy) ? 'on' : '';
+  const cur = S.current;
+  $('curname').textContent = cur ? `· on the paper: ${cur.title}` : '';
+  $('next').textContent = cur ? cur.title : '—';
+
+  // layout
+  const L = S.layout;
+  seg('paper', L.paper); seg('orient', L.orient);
+  $('border').checked = L.border; $('title').checked = L.title; $('rotate').checked = L.rotate; $('smooth').checked = L.smooth !== false;
+  $('titlefields').style.display = L.title ? 'block' : 'none';
+  const lk = JSON.stringify([L.title_text, L.by, L.date, L.scale]);
+  if (lk !== layoutLoaded) {
+    layoutLoaded = lk;
+    if (document.activeElement !== $('ttext')) $('ttext').value = L.title_text;
+    if (document.activeElement !== $('tby')) $('tby').value = L.by;
+    if (document.activeElement !== $('tdate')) $('tdate').value = L.date;
+    $('scale').value = L.scale; $('scaleout').textContent = L.scale + '%';
+  }
+  $('ttext').placeholder = cur ? cur.title : 'Drawing name';
+  const sh = S.sheet;
+  if (sh && sh.rev !== lastRev) { lastRev = sh.rev; setImg($('sheet'), '/sheet.png?r=' + sh.rev); }
+  $('stats').innerHTML = sh && !sh.empty ? `<div class="stat"><b>${dur(sh.est)}</b><span>estimated drawing time</span></div>
+    <div class="stat"><b>${sh.length_m} m</b><span>of line</span></div><div class="stat"><b>${sh.lines.toLocaleString()}</b><span>strokes</span></div>
+    <div class="stat"><b>${sh.size[0]}×${sh.size[1]}</b><span>mm drawing</span></div>
+    <div class="stat"><b>${(sh.points || 0).toLocaleString()}</b><span>G-code moves${sh.points_full && sh.points < sh.points_full ? ` (was ${sh.points_full.toLocaleString()})` : ''}</span></div>` : '<span class="hint">Choose a drawing to see it on the paper.</span>';
+  $('nextmeta').textContent = sh && !sh.empty ? `${L.paper} ${L.orient} · about ${dur(sh.est)}` : '';
+
+  // plotter
+  const u = S.ugs;
+  if (!u.reachable) pill($('ugs'), u.running ? 'open, pendant off' : 'not running', 'bad');
+  else pill($('ugs'), u.state || 'connected?', u.state === 'IDLE' ? 'ok' : (/RUN|JOG|HOLD/.test(u.state) ? 'run' : 'bad'));
+  $('port').textContent = S.port ? `plotter on ${S.port}` : 'no plotter USB found';
+  const w = u.work; $('coords').textContent = w ? `Work position  X ${(+w.x).toFixed(2)}  Y ${(+w.y).toFixed(2)}  Z ${(+w.z).toFixed(2)}` : '';
+  const connected = u.reachable && u.state && !/DISCONNECTED|UNKNOWN|CONNECTING/.test(u.state);
+  const idle = u.reachable && u.state === 'IDLE';
+  const printing = ['printing', 'finishing'].includes(S.phase);
+  $('launch').disabled = busy || u.reachable;
+  $('connect').disabled = busy || !u.reachable || connected;
+  document.querySelectorAll('[data-j],[data-pen]').forEach(b => b.disabled = busy || !idle || printing);
+  $('zero').disabled = busy || !idle || printing;
+  if (S.settings && (!penLoaded || !penDirty)) {
+    $('upangle').value = S.settings.pen_up_angle; $('downangle').value = S.settings.pen_down_angle;
+    $('movetime').value = S.settings.pen_move_time; $('drawfeed').value = S.settings.draw_feed; penLoaded = true;
+  }
+  $('tryup').disabled = $('trydown').disabled = busy || !idle || printing;
+  $('savepen').disabled = busy || printing || !penDirty;
+  $('pennote').textContent = penDirty ? 'not saved yet' : '';
+  pill($('zeroed'), S.zeroed ? 'zero set' : 'not zeroed', S.zeroed ? 'ok' : '');
+
+  // print
+  $('print').disabled = busy || printing || !S.zeroed || !idle || !cur || !sh || sh.empty || !!S.busy;
+  $('print').textContent = printing ? 'PRINTING…' : 'PRINT';
+  $('dlngc').disabled = $('dlsvg').disabled = busy || !cur || !sh || sh.empty;
+  $('stop').disabled = busy || !printing;
+  const pr = S.print;
+  $('progwrap').style.display = pr ? 'block' : 'none';
+  if (pr) {
+    const [d, t] = pr.progress || [0, 0], f = t ? d / t : 0;
+    $('bar').style.width = (f * 100).toFixed(1) + '%';
+    const left = f > 0.03 ? pr.elapsed / f - pr.elapsed : pr.est - pr.elapsed;
+    $('progress').textContent = `${(f * 100).toFixed(0)}% · ${dur(pr.elapsed)} so far · about ${dur(Math.max(left, 0))} left`;
+  }
+  renderJob(); renderDesigns();
+  if (S.job && S.job.id !== lastJobId) { lastJobId = S.job.id; setTab(S.job.kind === 'generator' ? 'generate' : 'upload'); }
+}
+let lastJobId = null;
+
+const CID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/bye', JSON.stringify({ cid: CID })); } catch (e) {} });
+async function poll() {
+  try {
+    const r = await xfetch('/api/state?cid=' + CID);
+    if (r.status === 401) { location.reload(); return; }
+    S = await r.json(); render();
+  } catch (e) { showMsg('Dashboard is not running. Double-click Drawing Plotter on the PC to start it.', true); }
+}
+async function start() {
+  if (IS_WEB) {
+    try { await bootWeb(); }
+    catch (e) { $('bootmsg').textContent = 'Could not start the drawing engine: ' + e + '. Try reloading, or a desktop browser.'; return; }
+  }
+  setInterval(() => { if (!busy) poll(); }, IS_WEB ? 1500 : 1000);
+  if (!IS_WEB) setInterval(loadLib, 20000);
+  poll().then(loadLib);
+}
+start();
+</script>
+</body>
+</html>

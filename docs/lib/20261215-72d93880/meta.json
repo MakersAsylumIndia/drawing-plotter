@@ -1,0 +1,26 @@
+{
+ "id": "20261215-72d93880",
+ "title": "Wireframe terrain 2",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 459,
+ "length_mm": 40272,
+ "w": 384.0,
+ "h": 196.44,
+ "est": {
+  "A4": 2397,
+  "A3": 2897
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "terrain",
+ "params": {
+  "rows": 110,
+  "height": 0.45,
+  "roughness": 0.7
+ },
+ "seed": 52,
+ "collection": "patterns"
+}

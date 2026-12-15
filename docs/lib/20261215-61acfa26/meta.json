@@ -1,0 +1,22 @@
+{
+ "id": "20261215-61acfa26",
+ "title": "Circuit board 1",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 595,
+ "length_mm": 13580,
+ "w": 376.2,
+ "h": 226.2,
+ "est": {
+  "A4": 2215,
+  "A3": 2508
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "circuit",
+ "params": {},
+ "seed": 11,
+ "collection": "patterns"
+}

@@ -1,0 +1,25 @@
+{
+ "id": "20261215-90e2caf8",
+ "title": "Circuit board 2",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 253,
+ "length_mm": 8517,
+ "w": 366.29,
+ "h": 222.3,
+ "est": {
+  "A4": 1113,
+  "A3": 1263
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "circuit",
+ "params": {
+  "pitch": 9,
+  "density": 0.6
+ },
+ "seed": 12,
+ "collection": "patterns"
+}

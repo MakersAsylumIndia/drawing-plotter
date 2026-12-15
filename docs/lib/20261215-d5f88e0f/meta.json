@@ -1,0 +1,22 @@
+{
+ "id": "20261215-d5f88e0f",
+ "title": "Wireframe terrain 1",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 123,
+ "length_mm": 37406,
+ "w": 384.0,
+ "h": 223.99,
+ "est": {
+  "A4": 1126,
+  "A3": 1354
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "terrain",
+ "params": {},
+ "seed": 51,
+ "collection": "patterns"
+}

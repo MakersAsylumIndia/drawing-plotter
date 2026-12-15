@@ -1,0 +1,22 @@
+{
+ "id": "20261215-32cfd1ea",
+ "title": "Contour lines 1",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 95,
+ "length_mm": 15028,
+ "w": 384.0,
+ "h": 238.0,
+ "est": {
+  "A4": 769,
+  "A3": 939
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "contours",
+ "params": {},
+ "seed": 71,
+ "collection": "patterns"
+}

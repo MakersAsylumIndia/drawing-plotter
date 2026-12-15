@@ -1,0 +1,9 @@
+# local dashboard (python 3.12+); the online version loads these in the browser via Pyodide
+numpy
+scipy
+opencv-python-headless
+scikit-image
+shapely
+svgelements
+qrcode
+anthropic

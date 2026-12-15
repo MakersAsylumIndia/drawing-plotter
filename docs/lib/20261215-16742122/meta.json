@@ -1,0 +1,26 @@
+{
+ "id": "20261215-16742122",
+ "title": "Spring maze 2",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 54,
+ "length_mm": 43335,
+ "w": 374.12,
+ "h": 220.12,
+ "est": {
+  "A4": 3787,
+  "A3": 4587
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "springs",
+ "params": {
+  "cell": 22,
+  "amplitude": 0.2,
+  "pitch": 1.2
+ },
+ "seed": 42,
+ "collection": "patterns"
+}

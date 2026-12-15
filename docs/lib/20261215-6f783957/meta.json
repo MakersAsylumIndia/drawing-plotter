@@ -1,0 +1,22 @@
+{
+ "id": "20261215-6f783957",
+ "title": "Twisting ribbons 1",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 64,
+ "length_mm": 29234,
+ "w": 384.0,
+ "h": 248.95,
+ "est": {
+  "A4": 570,
+  "A3": 672
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "ribbons",
+ "params": {},
+ "seed": 21,
+ "collection": "patterns"
+}

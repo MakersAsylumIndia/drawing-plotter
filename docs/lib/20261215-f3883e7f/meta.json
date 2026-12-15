@@ -1,0 +1,26 @@
+{
+ "id": "20261215-f3883e7f",
+ "title": "Truchet strands 2",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 522,
+ "length_mm": 28720,
+ "w": 364.0,
+ "h": 234.0,
+ "est": {
+  "A4": 1875,
+  "A3": 2066
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "truchet",
+ "params": {
+  "tile": 26,
+  "strands": 6,
+  "cross": 0.35
+ },
+ "seed": 32,
+ "collection": "patterns"
+}

@@ -1,0 +1,22 @@
+{
+ "id": "20261215-367ba7f7",
+ "title": "Spring maze 1",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 90,
+ "length_mm": 44429,
+ "w": 384.21,
+ "h": 224.21,
+ "est": {
+  "A4": 3996,
+  "A3": 4813
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "springs",
+ "params": {},
+ "seed": 41,
+ "collection": "patterns"
+}

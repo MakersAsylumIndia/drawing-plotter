@@ -1,0 +1,11 @@
+# local data: stays on the plotter PC
+library/
+uploads/
+print_files/
+dashboard_pin.txt
+anthropic_api_key.txt
+drawing_settings.json
+# python
+__pycache__/
+*.pyc
+*.desktop

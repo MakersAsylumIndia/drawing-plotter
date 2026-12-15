@@ -1,0 +1,26 @@
+{
+ "id": "20261215-a217dcec",
+ "title": "Twisting ribbons 2",
+ "source_type": "generator",
+ "status": "approved",
+ "use": "original",
+ "created": "2026-12-15 13:17:25",
+ "n_lines": 66,
+ "length_mm": 27713,
+ "w": 384.0,
+ "h": 245.25,
+ "est": {
+  "A4": 533,
+  "A3": 621
+ },
+ "outline_score": null,
+ "has_fixed": false,
+ "design": "ribbons",
+ "params": {
+  "rows": 3,
+  "lines": 22,
+  "twists": 2
+ },
+ "seed": 22,
+ "collection": "patterns"
+}
