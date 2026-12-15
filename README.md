@@ -6,7 +6,7 @@ A dashboard for plotting any drawing on the Maker's Asylum Giant Pen Plotter, on
 
 The online version runs the same Python drawing code in your browser (Pyodide), so you can browse, generate, convert, lay out and **download G-code or SVG**. Plotting itself (UGS, jog, ZERO, PRINT), Claude, the review tab and the full library run on the plotter PC with the local dashboard below.
 
-**User guide:** see the 📖 HELP button in the dashboard.
+**User guide:** [Drawing Plotter Guide](https://docs.google.com/document/d/1GtT2JE0wh5f26r5Gfys4iSsE619jkBRUgNOgknWhJxg/edit) (Google Doc, also behind the 📖 HELP button).
 
 A local dashboard for plotting any drawing on the Giant Pen Plotter, on A4 or A3. It is the general-purpose sibling of the Certificate Plotter (`../IS_residency_certificates/cert_plotter`).
 
