@@ -165,6 +165,9 @@
   .qrs figcaption { font-size: 13px; margin-top: 4px; word-break: break-all; }
   .pin { font-family: "Space Grotesk"; font-size: 30px; letter-spacing: .25em; color: var(--ink); font-weight: 700; }
   .help ol { padding-left: 20px; } .help li { margin: 4px 0; }
+  .help ol.steps { list-style: none; padding-left: 0; } .help ol.steps > li { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; margin: 10px 0; }
+  .help ol.steps > li > .n { background: var(--yellow); color: var(--brand); border-radius: 50%; width: 30px; height: 30px; display: inline-grid; place-items: center; font: 16px "Space Grotesk", sans-serif; }
+  .help ol.steps ul { padding-left: 18px; }
   .empty { padding: 30px; text-align: center; color: var(--gray); }
   @media (max-width: 600px) {
     header { padding: 14px 16px; } header h1 { font-size: 22px; } header span { display: none; }
@@ -373,16 +376,16 @@
 <section class="wide help" id="help">
   <h2>📖 How to use</h2>
   <p class="hint" style="margin-top:0">The full illustrated guide: <a href="https://docs.google.com/document/d/1GtT2JE0wh5f26r5Gfys4iSsE619jkBRUgNOgknWhJxg/edit" target="_blank" rel="noopener">Drawing Plotter Guide</a> (Google Doc).</p>
-  <ol>
-    <li><b>Choose a drawing.</b> Pick one from the <b>Library</b>, or <b>Upload your own</b>:
+  <ol class="steps">
+    <li><span class="n">1</span><div><b>Choose a drawing.</b> Pick one from the <b>Library</b>, or <b>Upload your own</b>:
       <ul><li><b>SVG / G-code</b> is turned into single strokes: filled letters and brush shapes become one centre line, outlined brush strokes are merged into one line.</li>
       <li><b>Pictures</b> (PNG, JPG…) become lines in one of four styles: <i>Line-art trace</i> (logos, sketches), <i>Hatching</i> (photos), <i>One continuous line</i>, <i>Spiral</i>. Move the sliders and watch the preview.</li>
       <li><b>📷 Take a photo</b> on a phone opens the camera and converts the picture straight away.</li>
       <li><b>🌐 External sources</b> lists good free sites for plotter drawings, photo-to-line tools and pattern generators. Download an SVG there; on this PC it shows up under <i>Just downloaded</i> for one-click loading.</li>
-      <li><b>A short video or photo</b> showing what you want: pick a frame, then let <b>✨ Claude</b> choose the style for you, or <b>draw it as line art</b> itself.</li></ul></li>
-    <li><b>Paper &amp; layout.</b> A4 or A3, portrait or landscape, with an optional border and title block. The preview shows exactly what will be drawn and how long it takes.</li>
-    <li><b>Plotter.</b> Launch UGS, Connect, jog the pen to the <b>bottom-left corner of the paper</b> and press <b>Set ZERO</b>.</li>
-    <li><b>PRINT.</b> Uploads are saved to the library when printed, so they can be drawn again. Drawing times get more accurate after each real print.</li>
+      <li><b>A short video or photo</b> showing what you want: pick a frame, then let <b>✨ Claude</b> choose the style for you, or <b>draw it as line art</b> itself.</li></ul></div></li>
+    <li><span class="n">2</span><div><b>Paper &amp; layout.</b> A4 or A3, portrait or landscape, with an optional border and title block. The preview shows exactly what will be drawn and how long it takes.</div></li>
+    <li><span class="n">3</span><div><b>Plotter &amp; ZERO.</b> Launch UGS, Connect, jog the pen to the <b>bottom-left corner of the paper</b> and press <b>Set ZERO</b>. Pen angles and speed are under <b>Pen &amp; speed</b>.</div></li>
+    <li><span class="n">4</span><div><b>Print.</b> Press <b>PRINT</b>, or download the G-code or SVG. Uploads are saved to the library when printed, so they can be drawn again. Drawing times get more accurate after each real print.</div></li>
   </ol>
   <p class="hint">Pen angles and drawing speed are shared with the Certificate Plotter. Only one of the two dashboards can print at a time.</p>
 </section>
